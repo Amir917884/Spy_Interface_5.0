@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Spy Interface</title><meta name="title" content="Spy Interface"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><style id="__livecodes_styles__">body { background:#000; color:#0f0; font-family: monospace; margin:0; padding:20px; }
+.full-screen { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; }
+input, textarea { background:#222; color:#0f0; border:1px solid #0f0; padding:8px; width:300px; margin-top:8px; }
+button { background:#0f0; border:none; padding:8px 16px; margin-top:8px; cursor:pointer; font-family: monospace; }
+h1 { margin-bottom:20px; }
+.button-group { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+table { width:100%; border-collapse:collapse; margin-top:20px; }
+th, td { border:1px solid #0f0; padding:8px; }
+/* Overlay styles for wrong code message */
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.8);
+  display: none; /* Hidden by default */
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+.message {
+  font-size: 60px;
+  color: #f00;
+  text-align: center;
+  padding: 20px;
+  font-weight: bold;
+}</style><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+<meta charset="UTF-8">
+<title>Spy Web Interface</title>
+<link rel="stylesheet" href="styles.css">
+
+
+
+<!-- Overlay for wrong code message -->
+<div id="error-overlay" class="overlay">
+  <div class="message" id="error-message">DENIED</div>
+</div>
+
+<!-- Login Screen -->
+<div id="login-screen" class="full-screen">
+  <h2>Enter Your Code</h2>
+  <input type="password" id="codeInput" placeholder="Code">
+  <button onclick="login()">Login</button>
+  <p id="errorMsg" style="color:red;"></p>
+</div>
+
+<!-- Main Interface -->
+<div id="main-screen" class="full-screen" style="display:none;">
+  <h1>Spy Web Interface</h1>
+  <div class="button-group">
+    <button onclick="showSection('agents')">Agents</button>
+    <button onclick="showSection('gear')">Spy Gear</button>
+    <button onclick="logout()">Logout</button>
+    <!-- New button to navigate to a link -->
+    <button onclick="goToLink()">Go to Link</button>
+    <button onclick="clearData()">Reset All Data</button>
+  </div>
+  <div id="content"></div>
+</div>
+
+<script src="script.js"></script>
+
+<script>let agents = [], gear = [];
+
+// Load data from local storage
+function loadData() {
+  const savedAgents = localStorage.getItem('agents');
+  const savedGear = localStorage.getItem('gear');
+  if (savedAgents) agents = JSON.parse(savedAgents);
+  if (savedGear) gear = JSON.parse(savedGear);
+}
+
+// Save data to local storage
+function saveData() {
+  localStorage.setItem('agents', JSON.stringify(agents));
+  localStorage.setItem('gear', JSON.stringify(gear));
+}
+
+function login() {
+  const code = document.getElementById('codeInput').value;
+  if (code === '@isnahhkc') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('main-screen').style.display = 'flex';
+    loadData();
+    showSection('agents');
+  } else {
+    showWrongCodeMessage();
+  }
+}
+
+// Show big wrong code message across the entire screen
+function showWrongCodeMessage() {
+  const overlay = document.getElementById('error-overlay');
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    overlay.style.display = 'none';
+  }, 3000); // Show for 3 seconds
+}
+
+function logout() {
+  document.getElementById('codeInput').value = '';
+  document.getElementById('errorMsg').textContent = '';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('main-screen').style.display = 'none';
+  document.getElementById('content').innerHTML = '';
+}
+
+function showSection(section) {
+  document.getElementById('content').innerHTML = '';
+  if (section === 'agents') {
+    showAgents();
+  } else if (section === 'gear') {
+    showGear();
+  }
+}
+
+// Agents functions
+function showAgents() {
+  let html = '<h2>Agents</h2>';
+  if (agents.length === 0) {
+    html += '<p>No agents yet.</p>';
+  } else {
+    html += '<table><tr><th>Name</th><th>Code Name</th><th>Status</th><th>Actions</th></tr>';
+    agents.forEach((a, i) => {
+      html += `<tr>
+        <td>${a.name}</td>
+        <td>${a.code_name}</td>
+        <td>${a.status}</td>
+        <td>
+          <button onclick="editAgent(${i})">Edit</button>
+          <button onclick="deleteAgent(${i})">Delete</button>
+        </td>
+      </tr>`;
+    });
+    html += '</table>';
+  }
+  html += `
+  <h3>Add Agent</h3>
+  <input placeholder="Name" id="agentName" />
+  <input placeholder="Code Name" id="agentCodeName" />
+  <input placeholder="Status" id="agentStatus" />
+  <button onclick="addAgent()">Add</button>`;
+  document.getElementById('content').innerHTML = html;
+}
+
+function addAgent() {
+  const name = document.getElementById('agentName').value.trim();
+  const code_name = document.getElementById('agentCodeName').value.trim();
+  const status = document.getElementById('agentStatus').value.trim();
+  if (name && code_name && status) {
+    agents.push({name, code_name, status});
+    saveData();
+    showAgents();
+  } else {
+    alert('Please fill all fields.');
+  }
+}
+
+function deleteAgent(i) {
+  if (confirm('Are you sure you want to delete this agent?')) {
+    agents.splice(i, 1);
+    saveData();
+    showAgents();
+  }
+}
+
+function editAgent(i) {
+  const a = agents[i];
+  const html = `
+  <h3>Edit Agent</h3>
+  <input placeholder="Name" id="editName" value="${a.name}" />
+  <input placeholder="Code Name" id="editCodeName" value="${a.code_name}" />
+  <input placeholder="Status" id="editStatus" value="${a.status}" />
+  <button onclick="saveAgent(${i})">Save</button>`;
+  document.getElementById('content').innerHTML = html;
+}
+
+function saveAgent(i) {
+  const name = document.getElementById('editName').value.trim();
+  const code_name = document.getElementById('editCodeName').value.trim();
+  const status = document.getElementById('editStatus').value.trim();
+  if (name && code_name && status) {
+    agents[i] = {name, code_name, status};
+    saveData();
+    showAgents();
+  } else {
+    alert('Please fill all fields.');
+  }
+}
+
+// Gear functions
+function showGear() {
+  let html = '<h2>Spy Gear</h2>';
+  if (gear.length === 0) {
+    html += '<p>No gear yet.</p>';
+  } else {
+    html += '<table><tr><th>Name</th><th>Description</th><th>Quantity</th><th>Actions</th></tr>';
+    gear.forEach((g, i) => {
+      html += `<tr>
+        <td>${g.name}</td>
+        <td>${g.description}</td>
+        <td>${g.quantity}</td>
+        <td>
+          <button onclick="editGear(${i})">Edit</button>
+          <button onclick="deleteGear(${i})">Delete</button>
+        </td>
+      </tr>`;
+    });
+    html += '</table>';
+  }
+  html += `
+  <h3>Add Gear</h3>
+  <input placeholder="Name" id="gearName" />
+  <textarea placeholder="Description" id="gearDescription"></textarea>
+  <input type="number" placeholder="Quantity" id="gearQuantity" min="0" />
+  <button onclick="addGear()">Add</button>`;
+  document.getElementById('content').innerHTML = html;
+}
+
+function addGear() {
+  const name = document.getElementById('gearName').value.trim();
+  const description = document.getElementById('gearDescription').value.trim();
+  const quantity = parseInt(document.getElementById('gearQuantity').value);
+  if (name && description && !isNaN(quantity)) {
+    gear.push({name, description, quantity});
+    saveData();
+    showGear();
+  } else {
+    alert('Please fill all fields correctly.');
+  }
+}
+
+function deleteGear(i) {
+  if (confirm('Are you sure you want to delete this gear?')) {
+    gear.splice(i, 1);
+    saveData();
+    showGear();
+  }
+}
+
+function editGear(i) {
+  const g = gear[i];
+  const html = `
+  <h3>Edit Gear</h3>
+  <input placeholder="Name" id="editGearName" value="${g.name}" />
+  <textarea placeholder="Description" id="editGearDescription">${g.description}</textarea>
+  <input type="number" placeholder="Quantity" id="editGearQuantity" min="0" value="${g.quantity}" />
+  <button onclick="saveGear(${i})">Save</button>`;
+  document.getElementById('content').innerHTML = html;
+}
+
+function saveGear(i) {
+  const name = document.getElementById('editGearName').value.trim();
+  const description = document.getElementById('editGearDescription').value.trim();
+  const quantity = parseInt(document.getElementById('editGearQuantity').value);
+  if (name && description && !isNaN(quantity)) {
+    gear[i] = {name, description, quantity};
+    saveData();
+    showGear();
+  } else {
+    alert('Please fill all fields correctly.');
+  }
+}
+
+// New function for redirect button
+function goToLink() {
+  window.location.href = "https://poetic-frangipane-d01219.netlify.app/"; // Replace with your desired URL
+}
+
+// Load data on page load
+loadData();</script></body></html>
